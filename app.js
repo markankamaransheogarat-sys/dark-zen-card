@@ -1,6 +1,6 @@
 /**
- * Инициализация визитки из window.CARD_CONFIG, рендеринг иконок соцсетей,
- * модальное окно единого QR-кода и экспорт в PNG / SVG.
+ * Инициализация визитки из window.CARD_CONFIG, 3D-наклон и блики карточки,
+ * смена дзэн-кандзи, синтез медитативного звука (Web Audio API) и экспорт QR-кода.
  */
 (() => {
   const ICONS = {
@@ -13,7 +13,11 @@
   };
 
   const config = window.CARD_CONFIG || {};
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
 
+  const cardEl = document.getElementById("zen-card");
   const nameEl = document.getElementById("card-name");
   const roleEl = document.getElementById("card-role");
   const sealEl = document.getElementById("seal-kanji");
@@ -38,6 +42,7 @@
   }
 
   // Безопасная отрисовка ссылок на соцсети
+  const bladeElements = [];
   if (socialsContainer && Array.isArray(config.socials)) {
     const fragment = document.createDocumentFragment();
     let idx = 0;
@@ -77,11 +82,211 @@
 
       link.append(iconWrap, meta, arrow);
       fragment.appendChild(link);
+      bladeElements.push(link);
       idx += 1;
     }
     socialsContainer.appendChild(fragment);
   }
 
+  // --- 3D-наклон и золотой блик по движению курсора ---
+  if (cardEl && !reducedMotion && window.matchMedia("(hover: hover)").matches) {
+    let targetRx = 0;
+    let targetRy = 0;
+    let currentRx = 0;
+    let currentRy = 0;
+    let rafTilt = 0;
+
+    const tickTilt = () => {
+      currentRx += (targetRx - currentRx) * 0.1;
+      currentRy += (targetRy - currentRy) * 0.1;
+      cardEl.style.setProperty("--tilt-x", `${currentRx.toFixed(2)}deg`);
+      cardEl.style.setProperty("--tilt-y", `${currentRy.toFixed(2)}deg`);
+
+      if (
+        Math.abs(targetRx - currentRx) > 0.02 ||
+        Math.abs(targetRy - currentRy) > 0.02
+      ) {
+        rafTilt = window.requestAnimationFrame(tickTilt);
+      } else {
+        rafTilt = 0;
+      }
+    };
+
+    const startTiltLoop = () => {
+      if (!rafTilt) rafTilt = window.requestAnimationFrame(tickTilt);
+    };
+
+    cardEl.addEventListener("pointermove", (e) => {
+      const rect = cardEl.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      targetRy = (px - 0.5) * 8.5;
+      targetRx = (0.5 - py) * 7;
+      cardEl.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+      cardEl.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+      startTiltLoop();
+    });
+
+    cardEl.addEventListener("pointerleave", () => {
+      targetRx = 0;
+      targetRy = 0;
+      cardEl.style.setProperty("--mx", "50%");
+      cardEl.style.setProperty("--my", "22%");
+      startTiltLoop();
+    });
+
+    for (const blade of bladeElements) {
+      blade.addEventListener("pointermove", (e) => {
+        const r = blade.getBoundingClientRect();
+        const bx = ((e.clientX - r.left) / r.width) * 100;
+        const by = ((e.clientY - r.top) / r.height) * 100;
+        blade.style.setProperty("--bx", `${bx.toFixed(1)}%`);
+        blade.style.setProperty("--by", `${by.toFixed(1)}%`);
+      });
+    }
+  }
+
+  // --- Плавная смена созерцательных кандзи-фраз ---
+  if (kanjiSubEl && !kanjiSubEl.hidden && !reducedMotion) {
+    const baseText = kanjiSubEl.textContent.trim();
+    const phrases = [
+      baseText,
+      "諸行無常 · 静寂",
+      "空即是色 · 墨",
+      "明鏡止水 · 禅",
+      "涅槃寂静 · 無",
+    ];
+    let pIdx = 0;
+    window.setInterval(() => {
+      pIdx = (pIdx + 1) % phrases.length;
+      kanjiSubEl.classList.add("is-morphing");
+      window.setTimeout(() => {
+        kanjiSubEl.textContent = phrases[pIdx];
+        kanjiSubEl.classList.remove("is-morphing");
+      }, 360);
+    }, 4600);
+  }
+
+  // --- Процедурный Dark Zen эмбиент (Web Audio API, без внешних файлов) ---
+  const soundBtn = document.getElementById("sound-toggle-btn");
+  const soundLabel = document.getElementById("sound-label");
+  let audioState = null;
+
+  function stopZenAudio() {
+    if (!audioState) return;
+    const { ctx, master, chimeTimer, oscs } = audioState;
+    window.clearInterval(chimeTimer);
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.35);
+    window.setTimeout(() => {
+      for (const o of oscs) {
+        try {
+          o.stop();
+        } catch {}
+      }
+      ctx.close().catch(() => {});
+    }, 900);
+    audioState = null;
+    window.ZenScene?.setAudioEnergy(0);
+    soundBtn?.classList.remove("is-playing");
+    soundBtn?.setAttribute("aria-pressed", "false");
+    if (soundLabel) soundLabel.textContent = "Звук";
+  }
+
+  function strikeSingingBowl(ctx, destination) {
+    const now = ctx.currentTime;
+    const freqs = [216, 432, 648.6];
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      const peak = 0.045 / (i + 1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 5.2 - i * 0.7);
+      osc.connect(gain);
+      gain.connect(destination);
+      osc.start(now);
+      osc.stop(now + 5.5);
+    });
+  }
+
+  function startZenAudio() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      showToast("Браузер не поддерживает Web Audio");
+      return;
+    }
+
+    const ctx = new AudioCtx();
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, ctx.currentTime);
+    master.gain.exponentialRampToValueAtTime(0.75, ctx.currentTime + 1.4);
+    master.connect(ctx.destination);
+
+    // Глубокий храмовый дрон 108 Гц + квинта 162 Гц + обертон 54 Гц
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(280, ctx.currentTime);
+    filter.Q.setValueAtTime(1.8, ctx.currentTime);
+    filter.connect(master);
+
+    const oscs = [];
+    [54, 108, 162.2].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      g.gain.setValueAtTime(i === 0 ? 0.11 : 0.04, ctx.currentTime);
+      osc.connect(g);
+      g.connect(filter);
+      osc.start();
+      oscs.push(osc);
+    });
+
+    // Дыхание фильтра (LFO)
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.setValueAtTime(0.14, ctx.currentTime);
+    lfoGain.gain.setValueAtTime(120, ctx.currentTime);
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    lfo.start();
+    oscs.push(lfo);
+
+    // Первый удар поющей чаши + периодическое звучание
+    strikeSingingBowl(ctx, master);
+    const chimeTimer = window.setInterval(() => {
+      if (ctx.state === "running") {
+        strikeSingingBowl(ctx, master);
+        window.ZenScene?.spawnRipple(
+          window.innerWidth * 0.5,
+          window.innerHeight * 0.46,
+          1.35,
+        );
+      }
+    }, 6800);
+
+    audioState = { ctx, master, chimeTimer, oscs };
+    window.ZenScene?.setAudioEnergy(0.75);
+    window.ZenScene?.spawnRipple(
+      window.innerWidth * 0.5,
+      window.innerHeight * 0.46,
+      1.45,
+    );
+    soundBtn?.classList.add("is-playing");
+    soundBtn?.setAttribute("aria-pressed", "true");
+    if (soundLabel) soundLabel.textContent = "Дзэн вкл";
+    showToast("Включён звук тибетской чаши");
+  }
+
+  soundBtn?.addEventListener("click", () => {
+    if (audioState) stopZenAudio();
+    else startZenAudio();
+  });
+
+  // --- Уведомления ---
   let toastTimer = 0;
   function showToast(message) {
     if (!toastEl) return;
@@ -176,7 +381,6 @@
     renderQr(qrInput.value);
   });
 
-  // Скачивание SVG
   downloadSvgBtn?.addEventListener("click", () => {
     if (!currentSvg) return;
     const blob = new Blob([currentSvg], {
@@ -191,7 +395,6 @@
     showToast("QR-код сохранён в SVG");
   });
 
-  // Скачивание высокочёткого PNG (1024x1024)
   downloadPngBtn?.addEventListener("click", () => {
     if (!window.ZenQR || !qrInput) return;
     const value = qrInput.value.trim() || getDefaultUrl();
