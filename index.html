@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#060608" />
+    <meta
+      name="description"
+      content="Цифровая визитка — контакты и социальные сети"
+    />
+    <meta property="og:title" content="Цифровая визитка" />
+    <meta
+      property="og:description"
+      content="Telegram · Instagram · WhatsApp · ArtStation · Facebook"
+    />
+    <meta property="og:type" content="profile" />
+    <title>Визитка · Dark Zen</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Живая заставка: вращение дхарма-мандалы, мазок энсо, дым благовоний и золотая пыльца -->
+    <canvas id="zen-canvas" aria-hidden="true"></canvas>
+
+    <!-- Атмосферная виньетка и лёгкая текстура бумаги/туши -->
+    <div class="atmosphere-vignette" aria-hidden="true"></div>
+    <div class="atmosphere-grain" aria-hidden="true"></div>
+
+    <!-- Боковые вертикальные иероглифы (видны на широких экранах) -->
+    <aside class="vertical-kanji vertical-kanji--left" aria-hidden="true">
+      諸行無常
+    </aside>
+    <aside class="vertical-kanji vertical-kanji--right" aria-hidden="true">
+      寂滅為楽
+    </aside>
+
+    <main class="stage">
+      <section class="card" aria-label="Цифровая визитка">
+        <!-- Угловые готическо-японские рамки -->
+        <span class="corner corner--tl" aria-hidden="true"></span>
+        <span class="corner corner--tr" aria-hidden="true"></span>
+        <span class="corner corner--bl" aria-hidden="true"></span>
+        <span class="corner corner--br" aria-hidden="true"></span>
+
+        <header class="card__header">
+          <!-- Священная эмблема лотоса / чакры с печатью ханко -->
+          <div class="emblem" aria-hidden="true">
+            <svg
+              class="emblem__lotus"
+              viewBox="0 0 120 72"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M60 6C54 22 48 34 48 45C48 53 53 60 60 64C67 60 72 53 72 45C72 34 66 22 60 6Z"
+                stroke="currentColor"
+                stroke-width="1.15"
+              />
+              <path
+                d="M60 64C45 58 34 46 31 28C41 34 47 42 50 51"
+                stroke="currentColor"
+                stroke-width="1.1"
+              />
+              <path
+                d="M60 64C75 58 86 46 89 28C79 34 73 42 70 51"
+                stroke="currentColor"
+                stroke-width="1.1"
+              />
+              <path
+                d="M60 64C37 62 20 53 12 40C24 41 35 45 43 53"
+                stroke="currentColor"
+                stroke-width="0.95"
+                opacity="0.72"
+              />
+              <path
+                d="M60 64C83 62 100 53 108 40C96 41 85 45 77 53"
+                stroke="currentColor"
+                stroke-width="0.95"
+                opacity="0.72"
+              />
+              <circle cx="60" cy="40" r="2.2" fill="#C42B30" />
+              <path
+                d="M22 67H98"
+                stroke="currentColor"
+                stroke-width="0.7"
+                opacity="0.45"
+              />
+            </svg>
+            <span id="seal-kanji" class="hanko-seal" title="Печать">禅</span>
+          </div>
+
+          <p id="kanji-subtitle" class="card__kanji-sub">静寂 · 無常 · 墨</p>
+          <h1 id="card-name" class="card__name">KAIRO VOID</h1>
+          <p id="card-role" class="card__role">
+            Dark Concept Artist · 3D &amp; Digital Aesthetics
+          </p>
+        </header>
+
+        <div class="divider" aria-hidden="true">
+          <span class="divider__line"></span>
+          <span class="divider__diamond"></span>
+          <span class="divider__line"></span>
+        </div>
+
+        <!-- Ссылки на соцсети -->
+        <nav
+          id="social-links"
+          class="socials"
+          aria-label="Ссылки на социальные сети"
+        ></nav>
+
+        <!-- Лаконичный футер с единым QR-кодом и копированием ссылки -->
+        <footer class="card__footer">
+          <button id="open-qr-btn" type="button" class="action-btn">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" />
+              <path
+                d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+              <path d="M14 14h3v3h-3zM18 14h3v3M14 18v3h3M19 19h2v2h-2z" />
+            </svg>
+            <span>QR-код визитки</span>
+          </button>
+
+          <button id="copy-link-btn" type="button" class="action-btn">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path
+                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+              />
+            </svg>
+            <span>Копировать URL</span>
+          </button>
+        </footer>
+      </section>
+    </main>
+
+    <!-- Модальное окно с единым QR-кодом -->
+    <div
+      id="qr-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="qr-modal-title"
+      hidden
+    >
+      <div class="modal__backdrop" data-close-modal></div>
+      <div class="modal__panel">
+        <button
+          id="close-qr-btn"
+          type="button"
+          class="modal__close"
+          aria-label="Закрыть окно QR-кода"
+        >
+          &times;
+        </button>
+        <p class="modal__eyebrow">ЕДИНЫЙ QR-КОД · ONE GATE</p>
+        <h2 id="qr-modal-title" class="modal__title">
+          Отсканируйте для перехода
+        </h2>
+        <p class="modal__hint">
+          Все, кто отсканирует этот код, попадут на вашу визитку. Укажите
+          итоговый адрес сайта и сохраните PNG или SVG.
+        </p>
+
+        <div class="qr-frame">
+          <div id="qr-preview" class="qr-preview" aria-live="polite"></div>
+        </div>
+
+        <label class="qr-input-label" for="qr-url-input"
+          >Адрес визитки в сети</label
+        >
+        <input
+          id="qr-url-input"
+          class="qr-input"
+          type="url"
+          inputmode="url"
+          spellcheck="false"
+          placeholder="https://your-domain.com"
+        />
+
+        <div class="modal__actions">
+          <button
+            id="download-png-btn"
+            type="button"
+            class="modal-btn modal-btn--primary"
+          >
+            Скачать PNG
+          </button>
+          <button id="download-svg-btn" type="button" class="modal-btn">
+            Скачать SVG
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Всплывающее уведомление -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="config.js"></script>
+    <script src="qr.js"></script>
+    <script src="scene.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
