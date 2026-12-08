@@ -194,22 +194,31 @@
   }
 
   function strikeSingingBowl(ctx, destination) {
-    const now = ctx.currentTime;
-    const freqs = [216, 432, 648.6];
-    freqs.forEach((freq, i) => {
+    if (document.visibilityState === "hidden") return;
+    const now = ctx.currentTime + 0.03;
+    const harmonics = [
+      { freq: 272.2, peak: 0.042, dur: 5.4 },
+      { freq: 408.3, peak: 0.022, dur: 4.5 },
+      { freq: 544.4, peak: 0.012, dur: 3.6 },
+    ];
+    for (const h of harmonics) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = i === 0 ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(freq, now);
-      const peak = 0.045 / (i + 1);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(peak, now + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 5.2 - i * 0.7);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(h.freq, now);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(h.peak, now + 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + h.dur - 0.15);
+      gain.gain.linearRampToValueAtTime(0, now + h.dur);
       osc.connect(gain);
       gain.connect(destination);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(now);
-      osc.stop(now + 5.5);
-    });
+      osc.stop(now + h.dur + 0.05);
+    }
   }
 
   function startZenAudio() {
@@ -219,46 +228,75 @@
       return;
     }
 
-    const ctx = new AudioCtx();
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.exponentialRampToValueAtTime(0.75, ctx.currentTime + 1.4);
-    master.connect(ctx.destination);
+    let ctx;
+    try {
+      ctx = new AudioCtx({ latencyHint: "playback" });
+    } catch {
+      ctx = new AudioCtx();
+    }
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
 
-    // Глубокий храмовый дрон 108 Гц + квинта 162 Гц + обертон 54 Гц
+    // Лимитер/компрессор исключает клиппинг и хрипы на любых динамиках
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.setValueAtTime(-16, ctx.currentTime);
+    limiter.knee.setValueAtTime(18, ctx.currentTime);
+    limiter.ratio.setValueAtTime(6, ctx.currentTime);
+    limiter.attack.setValueAtTime(0.01, ctx.currentTime);
+    limiter.release.setValueAtTime(0.25, ctx.currentTime);
+    limiter.connect(ctx.destination);
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(0.32, ctx.currentTime + 1.8);
+    master.connect(limiter);
+
+    // Мягкий срез высоких без резонансного «скрипа»
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(280, ctx.currentTime);
-    filter.Q.setValueAtTime(1.8, ctx.currentTime);
+    filter.frequency.setValueAtTime(520, ctx.currentTime);
+    filter.Q.setValueAtTime(0.5, ctx.currentTime);
     filter.connect(master);
 
+    const droneMix = ctx.createGain();
+    droneMix.gain.setValueAtTime(0.92, ctx.currentTime);
+    droneMix.connect(filter);
+
+    // Чистые синусоидальные обертоны (частота ОМ 136.1 Гц + квинта + октава)
     const oscs = [];
-    [54, 108, 162.2].forEach((freq, i) => {
+    const droneLayers = [
+      { freq: 136.1, amp: 0.07 },
+      { freq: 204.15, amp: 0.032 },
+      { freq: 272.2, amp: 0.018 },
+    ];
+    for (const layer of droneLayers) {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
-      osc.type = i === 0 ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      g.gain.setValueAtTime(i === 0 ? 0.11 : 0.04, ctx.currentTime);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(layer.freq, ctx.currentTime);
+      g.gain.setValueAtTime(layer.amp, ctx.currentTime);
       osc.connect(g);
-      g.connect(filter);
+      g.connect(droneMix);
       osc.start();
       oscs.push(osc);
-    });
+    }
 
-    // Дыхание фильтра (LFO)
+    // Плавное дыхание громкости дрона (без ухода master.gain в минус)
+    const breathGain = ctx.createGain();
+    breathGain.gain.setValueAtTime(0.08, ctx.currentTime);
     const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.frequency.setValueAtTime(0.14, ctx.currentTime);
-    lfoGain.gain.setValueAtTime(120, ctx.currentTime);
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(0.11, ctx.currentTime);
+    lfo.connect(breathGain);
+    breathGain.connect(droneMix.gain);
     lfo.start();
     oscs.push(lfo);
 
-    // Первый удар поющей чаши + периодическое звучание
+    // Первый удар поющей чаши + мягкий интервал
     strikeSingingBowl(ctx, master);
     const chimeTimer = window.setInterval(() => {
-      if (ctx.state === "running") {
+      if (ctx.state === "running" && document.visibilityState === "visible") {
         strikeSingingBowl(ctx, master);
         window.ZenScene?.spawnRipple(
           window.innerWidth * 0.5,
@@ -266,7 +304,7 @@
           1.35,
         );
       }
-    }, 6800);
+    }, 7200);
 
     audioState = { ctx, master, chimeTimer, oscs };
     window.ZenScene?.setAudioEnergy(0.75);
