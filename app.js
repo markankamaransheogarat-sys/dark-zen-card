@@ -22,7 +22,7 @@
 
   if (config.name && nameEl) {
     nameEl.textContent = config.name;
-    document.title = `${config.name} · Визитка`;
+    document.title = config.name;
   }
   if (typeof config.role === "string" && roleEl) {
     roleEl.textContent = config.role;
