@@ -24,6 +24,19 @@
   let elapsed = 0;
   let audioEnergy = 0;
   let targetAudioEnergy = 0;
+  let isDarkTheme = document.documentElement.dataset.theme === "dark";
+
+  const PALETTE_LIGHT = {
+    ink: "150, 60, 49",
+    deep: "109, 38, 30",
+    fiber: "120, 85, 77",
+  };
+  const PALETTE_DARK = {
+    ink: "214, 122, 100",
+    deep: "238, 224, 206",
+    fiber: "184, 152, 138",
+  };
+  let pal = isDarkTheme ? PALETTE_DARK : PALETTE_LIGHT;
 
   // --- Пул 1: Дрейфующие пылинки чернил и ворсинки бумаги ---
   const MOTE_COUNT = 48;
@@ -226,8 +239,8 @@
       }
 
       ctx.strokeStyle = cfg.deep
-        ? `rgba(109, 38, 30, ${0.15 * boost})`
-        : `rgba(150, 60, 49, ${0.18 * boost})`;
+        ? `rgba(${pal.deep}, ${0.15 * boost})`
+        : `rgba(${pal.ink}, ${0.18 * boost})`;
       ctx.lineWidth = 1.05;
       ctx.stroke();
 
@@ -251,7 +264,7 @@
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(Math.PI / 4 + time * 0.7);
-        ctx.fillStyle = `rgba(150, 60, 49, ${depthAlpha})`;
+        ctx.fillStyle = `rgba(${pal.ink}, ${depthAlpha})`;
         ctx.fillRect(-nodeSize, -nodeSize, nodeSize * 2, nodeSize * 2);
         ctx.restore();
       }
@@ -267,7 +280,7 @@
     // Внешнее кольцо гравюрного штампа со штрихами
     ctx.save();
     ctx.rotate(time * 0.04);
-    ctx.strokeStyle = "rgba(150, 60, 49, 0.16)";
+    ctx.strokeStyle = `rgba(${pal.ink}, 0.16)`;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(0, 0, radius * pulse, 0, Math.PI * 2);
@@ -290,8 +303,8 @@
       ctx.moveTo(cos * inner, sin * inner);
       ctx.lineTo(cos * outer, sin * outer);
       ctx.strokeStyle = isMajor
-        ? "rgba(150, 60, 49, 0.32)"
-        : "rgba(120, 85, 77, 0.15)";
+        ? `rgba(${pal.ink}, 0.32)`
+        : `rgba(${pal.fiber}, 0.16)`;
       ctx.lineWidth = isMajor ? 1.25 : 0.8;
       ctx.stroke();
     }
@@ -311,13 +324,13 @@
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.strokeStyle = "rgba(150, 60, 49, 0.14)";
+    ctx.strokeStyle = `rgba(${pal.ink}, 0.14)`;
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
     // Повёрнутые ромбы
     const sqR = radius * 0.72 * pulse;
-    ctx.strokeStyle = "rgba(150, 60, 49, 0.1)";
+    ctx.strokeStyle = `rgba(${pal.ink}, 0.1)`;
     ctx.lineWidth = 0.95;
     for (let k = 0; k < 2; k += 1) {
       ctx.save();
@@ -349,7 +362,7 @@
         if (step === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = `rgba(150, 60, 49, ${s.alpha + audioEnergy * 0.02})`;
+      ctx.strokeStyle = `rgba(${pal.ink}, ${s.alpha + audioEnergy * 0.02})`;
       ctx.stroke();
     }
     ctx.restore();
@@ -371,8 +384,8 @@
       ctx.translate(g.x, g.y);
       ctx.rotate(g.rot);
       ctx.scale(g.scale, g.scale);
-      ctx.strokeStyle = `rgba(150, 60, 49, ${g.alpha})`;
-      ctx.fillStyle = `rgba(150, 60, 49, ${g.alpha})`;
+      ctx.strokeStyle = `rgba(${pal.ink}, ${g.alpha})`;
+      ctx.fillStyle = `rgba(${pal.ink}, ${g.alpha})`;
       ctx.lineWidth = 1.35;
       ctx.lineCap = "round";
 
@@ -433,14 +446,14 @@
         ctx.beginPath();
         ctx.moveTo(-4, 0);
         ctx.quadraticCurveTo(0, -2, 4, 0.5);
-        ctx.strokeStyle = `rgba(120, 85, 77, ${a})`;
+        ctx.strokeStyle = `rgba(${pal.fiber}, ${a})`;
         ctx.lineWidth = 0.9;
         ctx.stroke();
         ctx.restore();
       } else {
         ctx.beginPath();
         ctx.arc(px, py, m.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(150, 60, 49, ${a})`;
+        ctx.fillStyle = `rgba(${pal.ink}, ${a})`;
         ctx.fill();
       }
     }
@@ -462,14 +475,14 @@
 
       ctx.beginPath();
       ctx.arc(r.x, r.y, currentR, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(150, 60, 49, ${alpha})`;
+      ctx.strokeStyle = `rgba(${pal.ink}, ${alpha})`;
       ctx.lineWidth = 1.6 * (1 - progress) + 0.4;
       ctx.stroke();
 
       if (progress > 0.08) {
         ctx.beginPath();
         ctx.arc(r.x, r.y, currentR * 0.72, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(109, 38, 30, ${alpha * 0.6})`;
+        ctx.strokeStyle = `rgba(${pal.deep}, ${alpha * 0.6})`;
         ctx.lineWidth = 0.9;
         ctx.stroke();
       }
@@ -491,7 +504,7 @@
       const alpha = (1 - progress) * 0.7;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.size * (1 - progress * 0.5), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(150, 60, 49, ${alpha})`;
+      ctx.fillStyle = `rgba(${pal.ink}, ${alpha})`;
       ctx.fill();
     }
   }
@@ -547,6 +560,11 @@
     spawnRipple,
     setAudioEnergy(val) {
       targetAudioEnergy = Math.max(0, Math.min(1, val));
+    },
+    setTheme(dark) {
+      isDarkTheme = Boolean(dark);
+      pal = isDarkTheme ? PALETTE_DARK : PALETTE_LIGHT;
+      if (reducedMotion) renderFrame(performance.now());
     },
   };
 

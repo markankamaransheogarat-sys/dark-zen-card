@@ -78,6 +78,37 @@
     socialsContainer.appendChild(fragment);
   }
 
+  // --- Переключение светлой / тёмной темы (с сохранением выбора) ---
+  const themeBtn = document.getElementById("theme-toggle-btn");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const rootEl = document.documentElement;
+
+  function applyTheme(dark, animate) {
+    if (animate) {
+      rootEl.classList.add("theme-anim");
+      window.setTimeout(() => rootEl.classList.remove("theme-anim"), 500);
+    }
+    if (dark) rootEl.dataset.theme = "dark";
+    else delete rootEl.dataset.theme;
+    themeMeta?.setAttribute("content", dark ? "#1a1311" : "#ebe1d3");
+    themeBtn?.setAttribute("aria-pressed", String(dark));
+    themeBtn?.setAttribute(
+      "aria-label",
+      dark ? "Включить светлую тему" : "Включить тёмную тему",
+    );
+    window.ZenScene?.setTheme(dark);
+  }
+
+  applyTheme(rootEl.dataset.theme === "dark", false);
+
+  themeBtn?.addEventListener("click", () => {
+    const nextDark = rootEl.dataset.theme !== "dark";
+    applyTheme(nextDark, true);
+    try {
+      localStorage.setItem("calavera_theme", nextDark ? "dark" : "light");
+    } catch {}
+  });
+
   // --- Процедурный эмбиент (Web Audio API, без внешних файлов) ---
   const soundBtn = document.getElementById("sound-toggle-btn");
   const soundLabel = document.getElementById("sound-label");
