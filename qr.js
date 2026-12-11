@@ -327,7 +327,7 @@
   }
 
   function applyFormatInfo(modules, size, mask) {
-    // ECC Level M = 00
+    // ECC Level M = 00; MSB (bit 14) -> (8,0) и (size-1,8), LSB (bit 0) -> (0,8) и (8,size-1)
     const data = (0b00 << 3) | mask;
     let rem = data;
     for (let i = 0; i < 10; i += 1) {
@@ -335,15 +335,24 @@
     }
     const bits = ((data << 10) | rem) ^ 0x5412;
 
-    for (let i = 0; i <= 5; i += 1) modules[8][i] = (bits >>> i) & 1;
-    modules[8][7] = (bits >>> 6) & 1;
+    // Копия 1 вокруг левого верхнего поискового узора
+    for (let i = 0; i <= 5; i += 1) {
+      modules[8][i] = (bits >>> (14 - i)) & 1;
+    }
+    modules[8][7] = (bits >>> 8) & 1;
     modules[8][8] = (bits >>> 7) & 1;
-    modules[7][8] = (bits >>> 8) & 1;
-    for (let i = 9; i < 15; i += 1) modules[14 - i][8] = (bits >>> i) & 1;
+    modules[7][8] = (bits >>> 6) & 1;
+    for (let r = 0; r <= 5; r += 1) {
+      modules[r][8] = (bits >>> r) & 1;
+    }
 
-    for (let i = 0; i < 8; i += 1) modules[size - 1 - i][8] = (bits >>> i) & 1;
-    for (let i = 8; i < 15; i += 1)
-      modules[8][size - 15 + i] = (bits >>> i) & 1;
+    // Копия 2: 7 бит снизу слева (до тёмного модуля size-8) и 8 бит справа сверху
+    for (let i = 0; i < 7; i += 1) {
+      modules[size - 1 - i][8] = (bits >>> (14 - i)) & 1;
+    }
+    for (let i = 0; i < 8; i += 1) {
+      modules[8][size - 8 + i] = (bits >>> (7 - i)) & 1;
+    }
   }
 
   function penaltyScore(modules, size) {

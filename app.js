@@ -349,8 +349,8 @@
     try {
       currentSvg = window.ZenQR.toSvg(value, {
         quietZone: 4,
-        fg: "#331916",
-        bg: "#f8f3eb",
+        fg: "#160a08",
+        bg: "#ffffff",
       });
       qrPreview.innerHTML = currentSvg;
     } catch (err) {
@@ -425,9 +425,9 @@
       const cx = c.getContext("2d");
       if (!cx) return;
 
-      cx.fillStyle = "#f8f3eb";
+      cx.fillStyle = "#ffffff";
       cx.fillRect(0, 0, canvasSize, canvasSize);
-      cx.fillStyle = "#331916";
+      cx.fillStyle = "#160a08";
 
       for (let r = 0; r < size; r += 1) {
         for (let col = 0; col < size; col += 1) {

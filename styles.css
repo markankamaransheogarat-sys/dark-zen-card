@@ -694,14 +694,14 @@ body {
   display: inline-flex;
   padding: 14px;
   border-radius: 12px;
-  background: #f8f3eb;
+  background: #ffffff;
   border: 1.5px solid var(--ink-terracotta);
   box-shadow: 0 8px 24px rgba(109, 38, 30, 0.14);
 }
 
 .qr-preview {
-  width: 200px;
-  height: 200px;
+  width: 220px;
+  height: 220px;
   display: grid;
   place-items: center;
 }
