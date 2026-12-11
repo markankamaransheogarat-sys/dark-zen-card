@@ -139,11 +139,6 @@ body {
 
 /* Карточка в стиле деревянного / линогравюрного оттиска штампа */
 .card {
-  --mx: 50%;
-  --my: 22%;
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
-
   position: relative;
   width: 100%;
   max-width: 436px;
@@ -158,9 +153,6 @@ body {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   overflow: hidden;
-  transform: perspective(1050px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transform-style: preserve-3d;
-  will-change: transform;
   animation: cardEnter 0.85s var(--ease-stamp) both;
 }
 
@@ -171,19 +163,6 @@ body {
   border-radius: 11px;
   border: 1.1px solid rgba(150, 60, 49, 0.34);
   pointer-events: none;
-}
-
-/* Тёплый блик, следующий за курсором */
-.card__aura {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    260px circle at var(--mx) var(--my),
-    rgba(255, 252, 246, 0.65),
-    rgba(150, 60, 49, 0.06) 45%,
-    transparent 75%
-  );
 }
 
 /* Мягкий светлый блик по бумаге */
@@ -358,9 +337,6 @@ body {
 }
 
 .social-blade {
-  --bx: 50%;
-  --by: 50%;
-
   position: relative;
   display: flex;
   align-items: center;
@@ -368,13 +344,7 @@ body {
   min-height: 55px;
   padding: 10px 14px;
   border-radius: var(--radius-blade);
-  background:
-    radial-gradient(
-      190px circle at var(--bx) var(--by),
-      rgba(150, 60, 49, 0.11),
-      transparent 72%
-    ),
-    var(--bg-blade);
+  background: var(--bg-blade);
   border: 1.2px solid rgba(150, 60, 49, 0.28);
   color: var(--ink-espresso);
   text-decoration: none;

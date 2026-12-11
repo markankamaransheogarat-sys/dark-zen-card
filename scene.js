@@ -25,15 +25,6 @@
   let audioEnergy = 0;
   let targetAudioEnergy = 0;
 
-  const pointer = {
-    tx: 0,
-    ty: 0,
-    x: 0,
-    y: 0,
-    px: -999,
-    py: -999,
-  };
-
   // --- Пул 1: Дрейфующие пылинки чернил и ворсинки бумаги ---
   const MOTE_COUNT = 48;
   const motes = Array.from({ length: MOTE_COUNT }, () => ({
@@ -97,15 +88,6 @@
     size: 1.5,
   }));
   let burstCursor = 0;
-
-  // --- Пул 6: Кистевой след за курсором ---
-  const TRAIL_COUNT = 22;
-  const trail = Array.from({ length: TRAIL_COUNT }, () => ({
-    x: -999,
-    y: -999,
-    life: 0,
-  }));
-  let trailCursor = 0;
 
   // --- Предвычисленный резной круг-оттиск (эффект ручной гравюры) ---
   const STAMP_SEGMENTS = 84;
@@ -219,10 +201,8 @@
       const cfg = ringConfigs[rIdx];
       const rad = baseRadius * cfg.radiusScale;
       const spin = time * cfg.speed;
-      const tiltX =
-        cfg.tiltX + Math.sin(time * 0.25 + rIdx) * 0.14 + pointer.y * 0.12;
-      const tiltZ =
-        cfg.tiltZ + Math.cos(time * 0.2 + rIdx) * 0.11 + pointer.x * 0.12;
+      const tiltX = cfg.tiltX + Math.sin(time * 0.25 + rIdx) * 0.14;
+      const tiltZ = cfg.tiltZ + Math.cos(time * 0.2 + rIdx) * 0.11;
 
       const cosX = Math.cos(tiltX);
       const sinX = Math.sin(tiltX);
@@ -355,7 +335,7 @@
     ctx.lineWidth = 1.2;
     for (let i = 0; i < SMOKE_COUNT; i += 1) {
       const s = smokes[i];
-      const baseX = s.baseXRatio * width + pointer.x * (12 + i * 3);
+      const baseX = s.baseXRatio * width;
       ctx.beginPath();
       const steps = 18;
       for (let step = 0; step <= steps; step += 1) {
@@ -379,7 +359,7 @@
     for (let i = 0; i < GLYPH_COUNT; i += 1) {
       const g = glyphs[i];
       if (!reducedMotion) {
-        g.x += (g.vx + pointer.x * 10) * dt;
+        g.x += g.vx * dt;
         g.y += g.vy * dt;
         g.rot += g.vrot * dt;
         if (g.y > height + 30 || g.x > width + 70) {
@@ -443,8 +423,8 @@
       }
       const flicker = 0.65 + 0.35 * Math.sin(time * 2.1 + m.phase);
       const a = m.alpha * flicker;
-      const px = m.x + pointer.x * (m.size * 6);
-      const py = m.y + pointer.y * (m.size * 4);
+      const px = m.x;
+      const py = m.y;
 
       if (m.isFiber) {
         ctx.save();
@@ -466,20 +446,7 @@
     }
   }
 
-  function updateAndDrawRipplesAndTrail(dt) {
-    for (let i = 0; i < TRAIL_COUNT; i += 1) {
-      const node = trail[i];
-      if (node.life > 0) {
-        node.life = Math.max(0, node.life - dt * 2.2);
-        if (node.life > 0) {
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, node.life * 4.2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(150, 60, 49, ${node.life * 0.22})`;
-          ctx.fill();
-        }
-      }
-    }
-
+  function updateAndDrawRipples(dt) {
     for (let i = 0; i < RIPPLE_COUNT; i += 1) {
       const r = ripples[i];
       if (!r.active) continue;
@@ -536,14 +503,12 @@
       elapsed += dt;
     }
 
-    pointer.x += (pointer.tx - pointer.x) * 0.06;
-    pointer.y += (pointer.ty - pointer.y) * 0.06;
     audioEnergy += (targetAudioEnergy - audioEnergy) * 0.08;
 
     ctx.clearRect(0, 0, width, height);
 
-    const cx = width * 0.5 + pointer.x * 18;
-    const cy = height * 0.48 + pointer.y * 12;
+    const cx = width * 0.5;
+    const cy = height * 0.48;
 
     drawInkWaves(elapsed);
 
@@ -557,7 +522,7 @@
     updateAndDrawGlyphs(dt);
     updateAndDrawMotes(dt, elapsed);
     if (!reducedMotion) {
-      updateAndDrawRipplesAndTrail(dt);
+      updateAndDrawRipples(dt);
     }
 
     if (!reducedMotion) {
@@ -565,32 +530,7 @@
     }
   }
 
-  function onPointerMove(e) {
-    const nx = (e.clientX / Math.max(width, 1)) * 2 - 1;
-    const ny = (e.clientY / Math.max(height, 1)) * 2 - 1;
-    pointer.tx = nx;
-    pointer.ty = ny;
-
-    const dx = e.clientX - pointer.px;
-    const dy = e.clientY - pointer.py;
-    if (dx * dx + dy * dy > 36) {
-      pointer.px = e.clientX;
-      pointer.py = e.clientY;
-      const node = trail[trailCursor];
-      trailCursor = (trailCursor + 1) % TRAIL_COUNT;
-      node.x = e.clientX;
-      node.y = e.clientY;
-      node.life = 1;
-    }
-  }
-
-  function onPointerDown(e) {
-    spawnRipple(e.clientX, e.clientY, 1.05);
-  }
-
   window.addEventListener("resize", resize, { passive: true });
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  window.addEventListener("pointerdown", onPointerDown, { passive: true });
 
   reducedMotionQuery.addEventListener("change", (ev) => {
     reducedMotion = ev.matches;

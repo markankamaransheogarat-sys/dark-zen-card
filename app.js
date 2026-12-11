@@ -13,11 +13,7 @@
   };
 
   const config = window.CARD_CONFIG || {};
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
 
-  const cardEl = document.getElementById("zen-card");
   const nameEl = document.getElementById("card-name");
   const roleEl = document.getElementById("card-role");
   const tagEl = document.getElementById("card-tag");
@@ -38,7 +34,6 @@
   }
 
   // Безопасная отрисовка ссылок на соцсети
-  const bladeElements = [];
   if (socialsContainer && Array.isArray(config.socials)) {
     const fragment = document.createDocumentFragment();
     let idx = 0;
@@ -78,68 +73,9 @@
 
       link.append(iconWrap, meta, arrow);
       fragment.appendChild(link);
-      bladeElements.push(link);
       idx += 1;
     }
     socialsContainer.appendChild(fragment);
-  }
-
-  // --- 3D-наклон и золотой блик по движению курсора ---
-  if (cardEl && !reducedMotion && window.matchMedia("(hover: hover)").matches) {
-    let targetRx = 0;
-    let targetRy = 0;
-    let currentRx = 0;
-    let currentRy = 0;
-    let rafTilt = 0;
-
-    const tickTilt = () => {
-      currentRx += (targetRx - currentRx) * 0.1;
-      currentRy += (targetRy - currentRy) * 0.1;
-      cardEl.style.setProperty("--tilt-x", `${currentRx.toFixed(2)}deg`);
-      cardEl.style.setProperty("--tilt-y", `${currentRy.toFixed(2)}deg`);
-
-      if (
-        Math.abs(targetRx - currentRx) > 0.02 ||
-        Math.abs(targetRy - currentRy) > 0.02
-      ) {
-        rafTilt = window.requestAnimationFrame(tickTilt);
-      } else {
-        rafTilt = 0;
-      }
-    };
-
-    const startTiltLoop = () => {
-      if (!rafTilt) rafTilt = window.requestAnimationFrame(tickTilt);
-    };
-
-    cardEl.addEventListener("pointermove", (e) => {
-      const rect = cardEl.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      targetRy = (px - 0.5) * 8.5;
-      targetRx = (0.5 - py) * 7;
-      cardEl.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-      cardEl.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-      startTiltLoop();
-    });
-
-    cardEl.addEventListener("pointerleave", () => {
-      targetRx = 0;
-      targetRy = 0;
-      cardEl.style.setProperty("--mx", "50%");
-      cardEl.style.setProperty("--my", "22%");
-      startTiltLoop();
-    });
-
-    for (const blade of bladeElements) {
-      blade.addEventListener("pointermove", (e) => {
-        const r = blade.getBoundingClientRect();
-        const bx = ((e.clientX - r.left) / r.width) * 100;
-        const by = ((e.clientY - r.top) / r.height) * 100;
-        blade.style.setProperty("--bx", `${bx.toFixed(1)}%`);
-        blade.style.setProperty("--by", `${by.toFixed(1)}%`);
-      });
-    }
   }
 
   // --- Процедурный эмбиент (Web Audio API, без внешних файлов) ---
