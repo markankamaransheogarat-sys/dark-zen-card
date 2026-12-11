@@ -8,7 +8,7 @@
  */
 window.CARD_CONFIG = {
   // Основное имя или творческий псевдоним
-  name: "KAIRO VOID",
+  name: "Natalia Calavera",
 
   // Небольшой иероглиф / печать (ханко) на алой печати.
   // Примеры: "禅" (Дзэн), "墨" (Тушь), "無" (Пустота), "影" (Тень), "道" (Путь)
@@ -18,7 +18,7 @@ window.CARD_CONFIG = {
   kanjiSubtitle: "静寂 · 無常 · 墨",
 
   // Короткое описание / специализация (1–2 лаконичные строки)
-  role: "Dark Concept Artist · 3D & Digital Aesthetics",
+  role: "Visual Artist · Dark Aesthetics",
 
   // Дополнительный адрес сайта для генерации QR-кода (если оставить пустым "",
   // будет автоматически использоваться текущий адрес страницы в браузере).
@@ -31,37 +31,37 @@ window.CARD_CONFIG = {
     {
       id: "telegram",
       label: "Telegram",
-      handle: "@your_telegram",
-      url: "https://t.me/your_telegram",
+      handle: "@NataliaCalavera",
+      url: "https://t.me/NataliaCalavera",
       enabled: true,
     },
     {
       id: "instagram",
       label: "Instagram",
-      handle: "@your_instagram",
-      url: "https://instagram.com/your_instagram",
+      handle: "@natashacalavera",
+      url: "https://www.instagram.com/natashacalavera?utm_source=qr&lqvp=bWdnY2FycnR0MnUz",
       enabled: true,
     },
     {
       id: "whatsapp",
       label: "WhatsApp",
-      handle: "+7 999 000-00-00",
+      handle: "+7 952 369-36-99",
       // Формат ссылки wa.me: только цифры без "+" и пробелов
-      url: "https://wa.me/79990000000",
+      url: "https://wa.me/79523693699?s=t",
       enabled: true,
     },
     {
       id: "artstation",
       label: "ArtStation",
-      handle: "artstation.com/your_profile",
-      url: "https://www.artstation.com/your_profile",
+      handle: "nataliacalavera.artstation.com",
+      url: "https://nataliacalavera.artstation.com/",
       enabled: true,
     },
     {
       id: "facebook",
       label: "Facebook",
-      handle: "fb.com/your_profile",
-      url: "https://www.facebook.com/your_profile",
+      handle: "Facebook Profile",
+      url: "https://www.facebook.com/share/1AK9gr4wVi/",
       enabled: true,
     },
   ],
