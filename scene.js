@@ -1,8 +1,8 @@
 /**
- * Dark Zen Hypnotic Canvas Engine
- * 3D-астролябия Дхармы, двойной мазок Энсо с кинцуги-золотом,
- * интерактивные ударные волны туши, шлейф кисти, падающие лепестки пепла и искры.
- * Все пулы объектов предвыделены (zero-alloc render loop).
+ * Calavera Stamp Living Canvas Engine
+ * Гравюрные вращающиеся 3D-кольца, органические оттиски-орнаменты (кости, волны, полумесяцы),
+ * дрейфующие волокна бумаги, волны терракотовых чернил и каллиграфический шлейф.
+ * Все пулы предвыделены (zero-alloc render loop).
  */
 (() => {
   const canvas = document.getElementById("zen-canvas");
@@ -32,64 +32,60 @@
     y: 0,
     px: -999,
     py: -999,
-    active: false,
   };
 
-  // --- Пул 1: Тлеющие золотые и алые искры благовоний ---
-  const EMBER_COUNT = 56;
-  const embers = Array.from({ length: EMBER_COUNT }, () => ({
+  // --- Пул 1: Дрейфующие пылинки чернил и ворсинки бумаги ---
+  const MOTE_COUNT = 48;
+  const motes = Array.from({ length: MOTE_COUNT }, () => ({
     x: 0,
     y: 0,
     vx: 0,
     vy: 0,
     size: 1,
-    alpha: 0.3,
+    alpha: 0.25,
     phase: 0,
-    isCrimson: false,
+    isFiber: false,
+    rot: 0,
   }));
 
-  // --- Пул 2: Падающие готические лепестки сакуры / пепла ---
-  const PETAL_COUNT = 26;
-  const petals = Array.from({ length: PETAL_COUNT }, () => ({
+  // --- Пул 2: Орнаменты-завитки из оттиска (волны, косточки, полумесяцы, точки) ---
+  const GLYPH_COUNT = 22;
+  const glyphs = Array.from({ length: GLYPH_COUNT }, () => ({
     x: 0,
     y: 0,
     vx: 0,
     vy: 0,
     rot: 0,
     vrot: 0,
-    tilt: 0,
-    vtilt: 0,
     scale: 1,
-    alpha: 0.35,
-    crimson: false,
+    alpha: 0.22,
+    kind: 0, // 0 = волна, 1 = мини-кость, 2 = полумесяц, 3 = тройная точка
   }));
 
-  // --- Пул 3: Нити дыма благовоний ---
-  const SMOKE_COUNT = 6;
+  // --- Пул 3: Вертикальные волны чернильной дымки ---
+  const SMOKE_COUNT = 5;
   const smokes = Array.from({ length: SMOKE_COUNT }, (_, i) => ({
-    baseXRatio: 0.1 + i * 0.16,
-    amplitude: 18 + (i % 3) * 12,
-    speed: 0.25 + (i % 2) * 0.12,
-    phase: i * 1.35,
-    alpha: 0.032 + (i % 2) * 0.014,
+    baseXRatio: 0.14 + i * 0.18,
+    amplitude: 16 + (i % 3) * 10,
+    speed: 0.22 + (i % 2) * 0.1,
+    phase: i * 1.4,
+    alpha: 0.045 + (i % 2) * 0.02,
   }));
 
-  // --- Пул 4: Ударные волны туши при клике/тапе ---
+  // --- Пул 4: Ударные волны терракотовых чернил при клике ---
   const RIPPLE_COUNT = 12;
   const ripples = Array.from({ length: RIPPLE_COUNT }, () => ({
     active: false,
     x: 0,
     y: 0,
-    radius: 0,
-    maxRadius: 240,
+    maxRadius: 220,
     life: 0,
-    duration: 1.3,
-    power: 1,
+    duration: 1.25,
   }));
   let rippleCursor = 0;
 
-  // --- Пул 5: Вспышки искр от тапов/кликов ---
-  const BURST_COUNT = 64;
+  // --- Пул 5: Капли-брызги при тапе ---
+  const BURST_COUNT = 56;
   const bursts = Array.from({ length: BURST_COUNT }, () => ({
     active: false,
     x: 0,
@@ -97,13 +93,12 @@
     vx: 0,
     vy: 0,
     life: 0,
-    maxLife: 0.8,
+    maxLife: 0.75,
     size: 1.5,
-    crimson: true,
   }));
   let burstCursor = 0;
 
-  // --- Пул 6: Каллиграфический шлейф за курсором/пальцем ---
+  // --- Пул 6: Кистевой след за курсором ---
   const TRAIL_COUNT = 22;
   const trail = Array.from({ length: TRAIL_COUNT }, () => ({
     x: -999,
@@ -112,69 +107,67 @@
   }));
   let trailCursor = 0;
 
-  // --- Предвычисленный двойной мазок Энсо ---
-  const ENSO_SEGMENTS = 80;
-  const ensoPoints = Array.from({ length: ENSO_SEGMENTS }, (_, i) => {
-    const t = i / (ENSO_SEGMENTS - 1);
-    const angle = -Math.PI * 0.68 + t * Math.PI * 1.82;
+  // --- Предвычисленный резной круг-оттиск (эффект ручной гравюры) ---
+  const STAMP_SEGMENTS = 84;
+  const stampPoints = Array.from({ length: STAMP_SEGMENTS }, (_, i) => {
+    const t = i / (STAMP_SEGMENTS - 1);
+    const angle = t * Math.PI * 2;
     const wobble =
-      Math.sin(t * Math.PI * 5) * 0.013 + Math.cos(t * Math.PI * 2) * 0.009;
-    const widthProfile = Math.sin(t * Math.PI) * 0.85 + 0.15;
-    return { angle, wobble, widthProfile, t };
+      Math.sin(t * Math.PI * 10) * 0.008 + Math.cos(t * Math.PI * 6) * 0.006;
+    return { angle, wobble };
   });
 
-  // --- Предвычисленные 3D-орбитальные кольца астролябии ---
+  // --- 3D-орбиты астролябии в терракотовой туши ---
   const RING_POINTS = 56;
   const ringConfigs = [
     {
       tiltX: 0.92,
-      tiltZ: 0.35,
-      speed: 0.24,
-      radiusScale: 0.94,
-      color: "gold",
+      tiltZ: 0.34,
+      speed: 0.2,
+      radiusScale: 0.96,
       nodes: 4,
+      deep: false,
     },
     {
       tiltX: -0.78,
-      tiltZ: -0.52,
-      speed: -0.19,
-      radiusScale: 0.82,
-      color: "crimson",
+      tiltZ: -0.48,
+      speed: -0.16,
+      radiusScale: 0.83,
       nodes: 6,
+      deep: true,
     },
     {
-      tiltX: 1.18,
-      tiltZ: -0.22,
-      speed: 0.14,
-      radiusScale: 0.68,
-      color: "ivory",
+      tiltX: 1.15,
+      tiltZ: -0.2,
+      speed: 0.13,
+      radiusScale: 0.7,
       nodes: 3,
+      deep: false,
     },
   ];
 
-  function resetEmber(e, randomY) {
-    e.x = Math.random() * width;
-    e.y = randomY ? Math.random() * height : height + 14 + Math.random() * 60;
-    e.vy = -(14 + Math.random() * 28);
-    e.vx = (Math.random() - 0.5) * 10;
-    e.size = 0.85 + Math.random() * 2.1;
-    e.alpha = 0.2 + Math.random() * 0.5;
-    e.phase = Math.random() * Math.PI * 2;
-    e.isCrimson = Math.random() < 0.36;
+  function resetMote(m, randomY) {
+    m.x = Math.random() * width;
+    m.y = randomY ? Math.random() * height : height + 14 + Math.random() * 50;
+    m.vy = -(8 + Math.random() * 16);
+    m.vx = (Math.random() - 0.5) * 8;
+    m.size = 0.9 + Math.random() * 1.8;
+    m.alpha = 0.14 + Math.random() * 0.24;
+    m.phase = Math.random() * Math.PI * 2;
+    m.isFiber = Math.random() < 0.42;
+    m.rot = Math.random() * Math.PI * 2;
   }
 
-  function resetPetal(p, randomY) {
-    p.x = Math.random() * (width + 140) - 70;
-    p.y = randomY ? Math.random() * height : -20 - Math.random() * 80;
-    p.vx = 10 + Math.random() * 18;
-    p.vy = 20 + Math.random() * 26;
-    p.rot = Math.random() * Math.PI * 2;
-    p.vrot = (Math.random() - 0.5) * 1.6;
-    p.tilt = Math.random() * Math.PI * 2;
-    p.vtilt = 1.4 + Math.random() * 2.1;
-    p.scale = 0.65 + Math.random() * 0.85;
-    p.alpha = 0.18 + Math.random() * 0.34;
-    p.crimson = Math.random() < 0.55;
+  function resetGlyph(g, randomY) {
+    g.x = Math.random() * (width + 100) - 50;
+    g.y = randomY ? Math.random() * height : -24 - Math.random() * 60;
+    g.vx = 5 + Math.random() * 12;
+    g.vy = 12 + Math.random() * 18;
+    g.rot = Math.random() * Math.PI * 2;
+    g.vrot = (Math.random() - 0.5) * 0.75;
+    g.scale = 0.7 + Math.random() * 0.65;
+    g.alpha = 0.12 + Math.random() * 0.18;
+    g.kind = Math.floor(Math.random() * 4);
   }
 
   function spawnRipple(x, y, power = 1) {
@@ -183,27 +176,24 @@
     r.active = true;
     r.x = x;
     r.y = y;
-    r.radius = 8;
-    r.maxRadius = (160 + Math.random() * 120) * power;
+    r.maxRadius = (155 + Math.random() * 110) * power;
     r.life = 0;
-    r.duration = 1.15 + Math.random() * 0.45;
-    r.power = power;
+    r.duration = 1.15 + Math.random() * 0.4;
 
-    const count = Math.min(14, Math.floor(8 * power));
+    const count = Math.min(12, Math.floor(8 * power));
     for (let i = 0; i < count; i += 1) {
       const b = bursts[burstCursor];
       burstCursor = (burstCursor + 1) % BURST_COUNT;
-      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-      const speed = (55 + Math.random() * 125) * power;
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.45;
+      const speed = (48 + Math.random() * 105) * power;
       b.active = true;
       b.x = x;
       b.y = y;
       b.vx = Math.cos(angle) * speed;
       b.vy = Math.sin(angle) * speed;
       b.life = 0;
-      b.maxLife = 0.55 + Math.random() * 0.45;
-      b.size = 1.2 + Math.random() * 1.8;
-      b.crimson = i % 2 === 0;
+      b.maxLife = 0.5 + Math.random() * 0.4;
+      b.size = 1.2 + Math.random() * 1.7;
     }
   }
 
@@ -217,22 +207,22 @@
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    for (let i = 0; i < EMBER_COUNT; i += 1) resetEmber(embers[i], true);
-    for (let i = 0; i < PETAL_COUNT; i += 1) resetPetal(petals[i], true);
+    for (let i = 0; i < MOTE_COUNT; i += 1) resetMote(motes[i], true);
+    for (let i = 0; i < GLYPH_COUNT; i += 1) resetGlyph(glyphs[i], true);
   }
 
   function draw3DAstrolabe(cx, cy, baseRadius, time) {
-    const fov = 540;
-    const energyBoost = 1 + audioEnergy * 0.45;
+    const fov = 560;
+    const boost = 1 + audioEnergy * 0.4;
 
     for (let rIdx = 0; rIdx < ringConfigs.length; rIdx += 1) {
       const cfg = ringConfigs[rIdx];
       const rad = baseRadius * cfg.radiusScale;
       const spin = time * cfg.speed;
       const tiltX =
-        cfg.tiltX + Math.sin(time * 0.27 + rIdx) * 0.16 + pointer.y * 0.14;
+        cfg.tiltX + Math.sin(time * 0.25 + rIdx) * 0.14 + pointer.y * 0.12;
       const tiltZ =
-        cfg.tiltZ + Math.cos(time * 0.21 + rIdx) * 0.12 + pointer.x * 0.14;
+        cfg.tiltZ + Math.cos(time * 0.2 + rIdx) * 0.11 + pointer.x * 0.12;
 
       const cosX = Math.cos(tiltX);
       const sinX = Math.sin(tiltX);
@@ -244,34 +234,25 @@
         const a = (i / RING_POINTS) * Math.PI * 2 + spin;
         const lx = Math.cos(a) * rad;
         const ly = Math.sin(a) * rad;
-
-        // Поворот вокруг X, затем вокруг Z
         const y1 = ly * cosX;
         const z1 = ly * sinX;
         const x2 = lx * cosZ - y1 * sinZ;
         const y2 = lx * sinZ + y1 * cosZ;
-
         const scale = fov / (fov + z1 + 140);
         const sx = cx + x2 * scale;
         const sy = cy + y2 * scale;
-
         if (i === 0) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
       }
 
-      if (cfg.color === "crimson") {
-        ctx.strokeStyle = `rgba(196, 43, 48, ${0.22 * energyBoost})`;
-      } else if (cfg.color === "gold") {
-        ctx.strokeStyle = `rgba(196, 164, 104, ${0.22 * energyBoost})`;
-      } else {
-        ctx.strokeStyle = `rgba(234, 228, 215, ${0.12 * energyBoost})`;
-      }
+      ctx.strokeStyle = cfg.deep
+        ? `rgba(109, 38, 30, ${0.15 * boost})`
+        : `rgba(150, 60, 49, ${0.18 * boost})`;
       ctx.lineWidth = 1.05;
       ctx.stroke();
 
-      // Орбитальные узлы-ромбы на 3D-кольце
       for (let n = 0; n < cfg.nodes; n += 1) {
-        const a = (n / cfg.nodes) * Math.PI * 2 + spin * 1.4;
+        const a = (n / cfg.nodes) * Math.PI * 2 + spin * 1.35;
         const lx = Math.cos(a) * rad;
         const ly = Math.sin(a) * rad;
         const y1 = ly * cosX;
@@ -282,35 +263,32 @@
         const sx = cx + x2 * scale;
         const sy = cy + y2 * scale;
         const depthAlpha = Math.max(
-          0.15,
-          Math.min(0.85, (1 - z1 / (rad * 1.5)) * 0.5),
+          0.14,
+          Math.min(0.6, (1 - z1 / (rad * 1.5)) * 0.38),
         );
-        const nodeSize = 2.6 * scale;
+        const nodeSize = 2.4 * scale;
 
         ctx.save();
         ctx.translate(sx, sy);
-        ctx.rotate(Math.PI / 4 + time * 0.8);
-        ctx.fillStyle =
-          cfg.color === "crimson"
-            ? `rgba(218, 52, 58, ${depthAlpha})`
-            : `rgba(218, 188, 125, ${depthAlpha})`;
+        ctx.rotate(Math.PI / 4 + time * 0.7);
+        ctx.fillStyle = `rgba(150, 60, 49, ${depthAlpha})`;
         ctx.fillRect(-nodeSize, -nodeSize, nodeSize * 2, nodeSize * 2);
         ctx.restore();
       }
     }
   }
 
-  function drawSacredMandala(cx, cy, radius, time) {
+  function drawStampMandala(cx, cy, radius, time) {
     ctx.save();
     ctx.translate(cx, cy);
 
-    const pulse = 1 + Math.sin(time * 0.9) * 0.02 + audioEnergy * 0.04;
+    const pulse = 1 + Math.sin(time * 0.8) * 0.018 + audioEnergy * 0.035;
 
-    // Внешнее готическое кольцо со шкалой
+    // Внешнее кольцо гравюрного штампа со штрихами
     ctx.save();
-    ctx.rotate(time * 0.045);
-    ctx.strokeStyle = "rgba(196, 164, 104, 0.16)";
-    ctx.lineWidth = 1;
+    ctx.rotate(time * 0.04);
+    ctx.strokeStyle = "rgba(150, 60, 49, 0.16)";
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(0, 0, radius * pulse, 0, Math.PI * 2);
     ctx.stroke();
@@ -321,7 +299,7 @@
       const isMajor = i % 6 === 0;
       const isMid = i % 3 === 0;
       const inner = isMajor
-        ? radius * 0.84
+        ? radius * 0.85
         : isMid
           ? radius * 0.91
           : radius * 0.955;
@@ -332,210 +310,176 @@
       ctx.moveTo(cos * inner, sin * inner);
       ctx.lineTo(cos * outer, sin * outer);
       ctx.strokeStyle = isMajor
-        ? "rgba(196, 43, 48, 0.36)"
-        : "rgba(196, 164, 104, 0.14)";
-      ctx.lineWidth = isMajor ? 1.2 : 0.8;
+        ? "rgba(150, 60, 49, 0.32)"
+        : "rgba(120, 85, 77, 0.15)";
+      ctx.lineWidth = isMajor ? 1.25 : 0.8;
       ctx.stroke();
     }
     ctx.restore();
 
-    // Восьмиконечная звезда-лотос Дхармы (две вращающиеся навстречу структуры)
+    // Двойная резная окружность с органичной неровностью ручного штампа
+    const stampR = radius * 0.68 * pulse;
     ctx.save();
-    ctx.rotate(-time * 0.035);
-    const sqRadius = radius * 0.72 * pulse;
-    ctx.strokeStyle = "rgba(196, 164, 104, 0.12)";
+    ctx.rotate(-time * 0.03);
+    ctx.beginPath();
+    for (let i = 0; i < STAMP_SEGMENTS; i += 1) {
+      const p = stampPoints[i];
+      const r = stampR * (1 + p.wobble);
+      const x = Math.cos(p.angle) * r;
+      const y = Math.sin(p.angle) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(150, 60, 49, 0.14)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Повёрнутые ромбы
+    const sqR = radius * 0.72 * pulse;
+    ctx.strokeStyle = "rgba(150, 60, 49, 0.1)";
     ctx.lineWidth = 0.95;
-    for (let k = 0; k < 3; k += 1) {
+    for (let k = 0; k < 2; k += 1) {
       ctx.save();
-      ctx.rotate((k * Math.PI) / 6);
-      ctx.strokeRect(
-        -sqRadius * 0.707,
-        -sqRadius * 0.707,
-        sqRadius * 1.414,
-        sqRadius * 1.414,
-      );
+      ctx.rotate((k * Math.PI) / 4);
+      ctx.strokeRect(-sqR * 0.707, -sqR * 0.707, sqR * 1.414, sqR * 1.414);
       ctx.restore();
     }
-    ctx.restore();
-
-    // Готический лепестковый венец (12 арок)
-    ctx.save();
-    ctx.rotate(time * 0.028);
-    const petalCount = 12;
-    const petalR = radius * 0.62 * pulse;
-    ctx.strokeStyle = "rgba(196, 43, 48, 0.15)";
-    ctx.lineWidth = 0.9;
-    for (let i = 0; i < petalCount; i += 1) {
-      const a = (i / petalCount) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.arc(
-        Math.cos(a) * petalR * 0.45,
-        Math.sin(a) * petalR * 0.45,
-        petalR * 0.55,
-        a - 0.9,
-        a + 0.9,
-      );
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Основной дышащий круг Энсо (тушь + тонкая жилка кинцуги)
-    const ensoR = radius * 0.54 * (1 + Math.sin(time * 0.7) * 0.018);
-    ctx.save();
-    ctx.rotate(time * 0.06);
-    for (let i = 1; i < ENSO_SEGMENTS; i += 1) {
-      const p0 = ensoPoints[i - 1];
-      const p1 = ensoPoints[i];
-      const r0 = ensoR * (1 + p0.wobble);
-      const r1 = ensoR * (1 + p1.wobble);
-
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(p0.angle) * r0, Math.sin(p0.angle) * r0);
-      ctx.lineTo(Math.cos(p1.angle) * r1, Math.sin(p1.angle) * r1);
-      ctx.lineCap = "round";
-      ctx.lineWidth = 2.4 + p1.widthProfile * 7;
-      ctx.strokeStyle = `rgba(234, 228, 215, ${0.05 + p1.widthProfile * 0.07})`;
-      ctx.stroke();
-    }
-
-    // Внутренний алый всплеск-кончик кисти Энсо
-    const tip = ensoPoints[ENSO_SEGMENTS - 1];
-    const tipR = ensoR * (1 + tip.wobble);
-    ctx.beginPath();
-    ctx.arc(
-      Math.cos(tip.angle) * tipR,
-      Math.sin(tip.angle) * tipR,
-      2.8,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fillStyle = "rgba(196, 43, 48, 0.48)";
-    ctx.fill();
-    ctx.restore();
-
-    // Вторая золотая нить-орбита (обратное вращение)
-    ctx.save();
-    ctx.rotate(-time * 0.09);
-    const kintsugiR = radius * 0.46;
-    ctx.beginPath();
-    ctx.arc(0, 0, kintsugiR, 0.3, Math.PI * 1.45);
-    ctx.strokeStyle = "rgba(196, 164, 104, 0.25)";
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
     ctx.restore();
 
     ctx.restore();
   }
 
-  function drawSmokeAndMist(time) {
+  function drawInkWaves(time) {
     ctx.save();
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.2;
     for (let i = 0; i < SMOKE_COUNT; i += 1) {
       const s = smokes[i];
-      const baseX = s.baseXRatio * width + pointer.x * (14 + i * 3);
+      const baseX = s.baseXRatio * width + pointer.x * (12 + i * 3);
       ctx.beginPath();
-      const steps = 20;
+      const steps = 18;
       for (let step = 0; step <= steps; step += 1) {
         const ratio = step / steps;
-        const y = height - ratio * height * 0.94;
+        const y = height - ratio * height * 0.92;
         const wave =
-          Math.sin(ratio * 4.8 - time * s.speed + s.phase) *
+          Math.sin(ratio * 4.5 - time * s.speed + s.phase) *
           s.amplitude *
           (0.35 + ratio);
         const x = baseX + wave;
         if (step === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = `rgba(220, 212, 198, ${s.alpha + audioEnergy * 0.02})`;
+      ctx.strokeStyle = `rgba(150, 60, 49, ${s.alpha + audioEnergy * 0.02})`;
       ctx.stroke();
     }
-
-    // Нижняя горизонтальная дымка у подножия храма
-    const mistGrad = ctx.createLinearGradient(0, height * 0.72, 0, height);
-    mistGrad.addColorStop(0, "rgba(6, 6, 8, 0)");
-    mistGrad.addColorStop(
-      1,
-      `rgba(158, 31, 36, ${0.06 + Math.sin(time * 0.5) * 0.015})`,
-    );
-    ctx.fillStyle = mistGrad;
-    ctx.fillRect(0, height * 0.72, width, height * 0.28);
     ctx.restore();
   }
 
-  function updateAndDrawPetals(dt) {
-    for (let i = 0; i < PETAL_COUNT; i += 1) {
-      const p = petals[i];
+  function updateAndDrawGlyphs(dt) {
+    for (let i = 0; i < GLYPH_COUNT; i += 1) {
+      const g = glyphs[i];
       if (!reducedMotion) {
-        p.x += (p.vx + pointer.x * 12) * dt;
-        p.y += p.vy * dt;
-        p.rot += p.vrot * dt;
-        p.tilt += p.vtilt * dt;
-        if (p.y > height + 30 || p.x > width + 80) {
-          resetPetal(p, false);
+        g.x += (g.vx + pointer.x * 10) * dt;
+        g.y += g.vy * dt;
+        g.rot += g.vrot * dt;
+        if (g.y > height + 30 || g.x > width + 70) {
+          resetGlyph(g, false);
         }
       }
 
-      const squeeze = 0.35 + Math.abs(Math.cos(p.tilt)) * 0.65;
       ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.scale(p.scale, p.scale * squeeze);
+      ctx.translate(g.x, g.y);
+      ctx.rotate(g.rot);
+      ctx.scale(g.scale, g.scale);
+      ctx.strokeStyle = `rgba(150, 60, 49, ${g.alpha})`;
+      ctx.fillStyle = `rgba(150, 60, 49, ${g.alpha})`;
+      ctx.lineWidth = 1.35;
+      ctx.lineCap = "round";
 
-      ctx.beginPath();
-      ctx.moveTo(0, -6);
-      ctx.bezierCurveTo(5, -4, 6, 3, 0, 7);
-      ctx.bezierCurveTo(-6, 3, -5, -4, 0, -6);
-      ctx.fillStyle = p.crimson
-        ? `rgba(184, 41, 46, ${p.alpha})`
-        : `rgba(216, 206, 190, ${p.alpha * 0.65})`;
-      ctx.fill();
+      if (g.kind === 0) {
+        // Волнистый завиток как между буквами штампа
+        ctx.beginPath();
+        ctx.moveTo(-7, 0);
+        ctx.bezierCurveTo(-3, -6, 3, 6, 7, 0);
+        ctx.stroke();
+      } else if (g.kind === 1) {
+        // Мини-кость из узора оттиска
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(5, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-6, -1.6, 1.6, 0, Math.PI * 2);
+        ctx.arc(-6, 1.6, 1.6, 0, Math.PI * 2);
+        ctx.arc(6, -1.6, 1.6, 0, Math.PI * 2);
+        ctx.arc(6, 1.6, 1.6, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (g.kind === 2) {
+        // Полумесяц / скобка
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, -0.9, 1.2);
+        ctx.stroke();
+      } else {
+        // Три точки-узелка
+        ctx.beginPath();
+        ctx.arc(-4, 0, 1.3, 0, Math.PI * 2);
+        ctx.arc(0, -3, 1.3, 0, Math.PI * 2);
+        ctx.arc(4, 1, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
 
-  function updateAndDrawEmbers(dt, time) {
-    for (let i = 0; i < EMBER_COUNT; i += 1) {
-      const e = embers[i];
+  function updateAndDrawMotes(dt, time) {
+    for (let i = 0; i < MOTE_COUNT; i += 1) {
+      const m = motes[i];
       if (!reducedMotion) {
-        e.y += e.vy * (1 + audioEnergy * 0.7) * dt;
-        e.x += (e.vx + Math.sin(time * 1.1 + e.phase) * 7) * dt;
-        if (e.y < -18 || e.x < -24 || e.x > width + 24) {
-          resetEmber(e, false);
+        m.y += m.vy * (1 + audioEnergy * 0.5) * dt;
+        m.x += (m.vx + Math.sin(time * 0.9 + m.phase) * 6) * dt;
+        if (m.y < -18 || m.x < -24 || m.x > width + 24) {
+          resetMote(m, false);
         }
       }
-      const flicker = 0.6 + 0.4 * Math.sin(time * 2.6 + e.phase);
-      const a = e.alpha * flicker;
-      ctx.beginPath();
-      ctx.arc(
-        e.x + pointer.x * (e.size * 7),
-        e.y + pointer.y * (e.size * 5),
-        e.size,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fillStyle = e.isCrimson
-        ? `rgba(208, 45, 50, ${a})`
-        : `rgba(208, 174, 112, ${a * 0.9})`;
-      ctx.fill();
+      const flicker = 0.65 + 0.35 * Math.sin(time * 2.1 + m.phase);
+      const a = m.alpha * flicker;
+      const px = m.x + pointer.x * (m.size * 6);
+      const py = m.y + pointer.y * (m.size * 4);
+
+      if (m.isFiber) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(m.rot + time * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.quadraticCurveTo(0, -2, 4, 0.5);
+        ctx.strokeStyle = `rgba(120, 85, 77, ${a})`;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(px, py, m.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(150, 60, 49, ${a})`;
+        ctx.fill();
+      }
     }
   }
 
   function updateAndDrawRipplesAndTrail(dt) {
-    // Шлейф туши за курсором
     for (let i = 0; i < TRAIL_COUNT; i += 1) {
       const node = trail[i];
       if (node.life > 0) {
         node.life = Math.max(0, node.life - dt * 2.2);
         if (node.life > 0) {
           ctx.beginPath();
-          ctx.arc(node.x, node.y, node.life * 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(196, 43, 48, ${node.life * 0.28})`;
+          ctx.arc(node.x, node.y, node.life * 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(150, 60, 49, ${node.life * 0.22})`;
           ctx.fill();
         }
       }
     }
 
-    // Ударные волны туши
     for (let i = 0; i < RIPPLE_COUNT; i += 1) {
       const r = ripples[i];
       if (!r.active) continue;
@@ -547,24 +491,23 @@
       }
       const easeOut = 1 - Math.pow(1 - progress, 3);
       const currentR = r.maxRadius * easeOut;
-      const alpha = (1 - progress) * 0.48;
+      const alpha = (1 - progress) * 0.42;
 
       ctx.beginPath();
       ctx.arc(r.x, r.y, currentR, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(196, 43, 48, ${alpha})`;
+      ctx.strokeStyle = `rgba(150, 60, 49, ${alpha})`;
       ctx.lineWidth = 1.6 * (1 - progress) + 0.4;
       ctx.stroke();
 
       if (progress > 0.08) {
         ctx.beginPath();
         ctx.arc(r.x, r.y, currentR * 0.72, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(196, 164, 104, ${alpha * 0.65})`;
+        ctx.strokeStyle = `rgba(109, 38, 30, ${alpha * 0.6})`;
         ctx.lineWidth = 0.9;
         ctx.stroke();
       }
     }
 
-    // Вспышки искр от тапов
     for (let i = 0; i < BURST_COUNT; i += 1) {
       const b = bursts[i];
       if (!b.active) continue;
@@ -576,14 +519,12 @@
       }
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      b.vx *= 0.95;
-      b.vy *= 0.95;
-      const alpha = (1 - progress) * 0.85;
+      b.vx *= 0.94;
+      b.vy *= 0.94;
+      const alpha = (1 - progress) * 0.7;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.size * (1 - progress * 0.5), 0, Math.PI * 2);
-      ctx.fillStyle = b.crimson
-        ? `rgba(218, 52, 58, ${alpha})`
-        : `rgba(220, 186, 120, ${alpha})`;
+      ctx.fillStyle = `rgba(150, 60, 49, ${alpha})`;
       ctx.fill();
     }
   }
@@ -601,27 +542,20 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    const cx = width * 0.5 + pointer.x * 20;
-    const cy = height * 0.48 + pointer.y * 14;
-    const glowRadius = Math.max(width, height) * 0.58;
-    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, glowRadius);
-    grad.addColorStop(0, `rgba(170, 28, 34, ${0.12 + audioEnergy * 0.08})`);
-    grad.addColorStop(0.35, "rgba(196, 164, 104, 0.045)");
-    grad.addColorStop(1, "rgba(5, 5, 7, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
+    const cx = width * 0.5 + pointer.x * 18;
+    const cy = height * 0.48 + pointer.y * 12;
 
-    drawSmokeAndMist(elapsed);
+    drawInkWaves(elapsed);
 
     const mandalaRadius = Math.max(
       165,
       Math.min(Math.min(width, height) * 0.46, 390),
     );
-    drawSacredMandala(cx, cy, mandalaRadius, elapsed);
-    draw3DAstrolabe(cx, cy, mandalaRadius * 1.08, elapsed);
+    drawStampMandala(cx, cy, mandalaRadius, elapsed);
+    draw3DAstrolabe(cx, cy, mandalaRadius * 1.06, elapsed);
 
-    updateAndDrawPetals(dt);
-    updateAndDrawEmbers(dt, elapsed);
+    updateAndDrawGlyphs(dt);
+    updateAndDrawMotes(dt, elapsed);
     if (!reducedMotion) {
       updateAndDrawRipplesAndTrail(dt);
     }
@@ -636,7 +570,6 @@
     const ny = (e.clientY / Math.max(height, 1)) * 2 - 1;
     pointer.tx = nx;
     pointer.ty = ny;
-    pointer.active = true;
 
     const dx = e.clientX - pointer.px;
     const dy = e.clientY - pointer.py;

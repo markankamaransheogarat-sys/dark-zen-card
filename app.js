@@ -20,8 +20,7 @@
   const cardEl = document.getElementById("zen-card");
   const nameEl = document.getElementById("card-name");
   const roleEl = document.getElementById("card-role");
-  const sealEl = document.getElementById("seal-kanji");
-  const kanjiSubEl = document.getElementById("kanji-subtitle");
+  const tagEl = document.getElementById("card-tag");
   const socialsContainer = document.getElementById("social-links");
   const toastEl = document.getElementById("toast");
 
@@ -33,12 +32,9 @@
     roleEl.textContent = config.role;
     roleEl.hidden = !config.role.trim();
   }
-  if (config.sealKanji && sealEl) {
-    sealEl.textContent = config.sealKanji;
-  }
-  if (typeof config.kanjiSubtitle === "string" && kanjiSubEl) {
-    kanjiSubEl.textContent = config.kanjiSubtitle;
-    kanjiSubEl.hidden = !config.kanjiSubtitle.trim();
+  if (typeof config.subtitleTag === "string" && tagEl) {
+    tagEl.textContent = config.subtitleTag;
+    tagEl.hidden = !config.subtitleTag.trim();
   }
 
   // Безопасная отрисовка ссылок на соцсети
@@ -146,28 +142,7 @@
     }
   }
 
-  // --- Плавная смена созерцательных кандзи-фраз ---
-  if (kanjiSubEl && !kanjiSubEl.hidden && !reducedMotion) {
-    const baseText = kanjiSubEl.textContent.trim();
-    const phrases = [
-      baseText,
-      "諸行無常 · 静寂",
-      "空即是色 · 墨",
-      "明鏡止水 · 禅",
-      "涅槃寂静 · 無",
-    ];
-    let pIdx = 0;
-    window.setInterval(() => {
-      pIdx = (pIdx + 1) % phrases.length;
-      kanjiSubEl.classList.add("is-morphing");
-      window.setTimeout(() => {
-        kanjiSubEl.textContent = phrases[pIdx];
-        kanjiSubEl.classList.remove("is-morphing");
-      }, 360);
-    }, 4600);
-  }
-
-  // --- Процедурный Dark Zen эмбиент (Web Audio API, без внешних файлов) ---
+  // --- Процедурный эмбиент (Web Audio API, без внешних файлов) ---
   const soundBtn = document.getElementById("sound-toggle-btn");
   const soundLabel = document.getElementById("sound-label");
   let audioState = null;
@@ -315,8 +290,8 @@
     );
     soundBtn?.classList.add("is-playing");
     soundBtn?.setAttribute("aria-pressed", "true");
-    if (soundLabel) soundLabel.textContent = "Дзэн вкл";
-    showToast("Включён звук тибетской чаши");
+    if (soundLabel) soundLabel.textContent = "Звук вкл";
+    showToast("Включён медитативный звук");
   }
 
   soundBtn?.addEventListener("click", () => {
@@ -374,8 +349,8 @@
     try {
       currentSvg = window.ZenQR.toSvg(value, {
         quietZone: 4,
-        fg: "#0a0a0e",
-        bg: "#f4efe6",
+        fg: "#331916",
+        bg: "#f8f3eb",
       });
       qrPreview.innerHTML = currentSvg;
     } catch (err) {
@@ -427,7 +402,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "dark-zen-card-qr.svg";
+    a.download = "natalia-calavera-qr.svg";
     a.click();
     URL.revokeObjectURL(url);
     showToast("QR-код сохранён в SVG");
@@ -450,9 +425,9 @@
       const cx = c.getContext("2d");
       if (!cx) return;
 
-      cx.fillStyle = "#f4efe6";
+      cx.fillStyle = "#f8f3eb";
       cx.fillRect(0, 0, canvasSize, canvasSize);
-      cx.fillStyle = "#0a0a0e";
+      cx.fillStyle = "#331916";
 
       for (let r = 0; r < size; r += 1) {
         for (let col = 0; col < size; col += 1) {
@@ -470,7 +445,7 @@
       const pngUrl = c.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = pngUrl;
-      a.download = "dark-zen-card-qr.png";
+      a.download = "natalia-calavera-qr.png";
       a.click();
       showToast("QR-код сохранён в PNG");
     } catch (err) {

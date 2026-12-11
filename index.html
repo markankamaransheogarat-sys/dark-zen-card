@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#050507" />
+    <meta name="theme-color" content="#ebe1d3" />
     <meta
       name="description"
-      content="Цифровая визитка — контакты и социальные сети"
+      content="Natalia Calavera — контакты и социальные сети"
     />
     <meta property="og:title" content="Natalia Calavera · Визитка" />
     <meta
@@ -22,42 +22,45 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Forum&family=Manrope:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <!-- Живая заставка: 3D-астролябия Дхармы, двойной круг Энсо, волны туши, лепестки и искры -->
+    <!-- Живой фон: вращающиеся гравюрные печати, волокна бумаги, орнаменты и волны чернил -->
     <canvas id="zen-canvas" aria-hidden="true"></canvas>
 
-    <!-- Атмосферное алое затмение, виньетка и лёгкая текстура бумаги суми-э -->
-    <div class="blood-eclipse" aria-hidden="true"></div>
+    <!-- Текстура волокнистой бумаги и мягкая виньетка -->
+    <div class="paper-fibers" aria-hidden="true"></div>
     <div class="atmosphere-vignette" aria-hidden="true"></div>
     <div class="atmosphere-grain" aria-hidden="true"></div>
 
-    <!-- Боковые вертикальные иероглифы с плавающим свечением -->
-    <aside class="vertical-kanji vertical-kanji--left" aria-hidden="true">
-      諸行無常 · 空即是色
+    <!-- Вертикальные гравюрные колонки-штампы по бокам (как на эскизе штампа, без иероглифов) -->
+    <aside class="stamp-pillar stamp-pillar--left" aria-hidden="true">
+      <span>C</span><span>A</span><span>L</span><span>A</span><span>V</span
+      ><span>E</span><span>R</span><span>A</span>
     </aside>
-    <aside class="vertical-kanji vertical-kanji--right" aria-hidden="true">
-      寂滅為楽 · 明鏡止水
+    <aside class="stamp-pillar stamp-pillar--right" aria-hidden="true">
+      <span>N</span><span>A</span><span>T</span><span>A</span><span>L</span
+      ><span>I</span><span>A</span>
     </aside>
 
     <main class="stage">
       <section id="zen-card" class="card" aria-label="Цифровая визитка">
-        <!-- Динамический блик и аура, следующие за курсором / наклоном -->
+        <!-- Внутренняя двойная рамка оттиска штампа -->
+        <div class="stamp-frame" aria-hidden="true"></div>
         <div class="card__aura" aria-hidden="true"></div>
         <div class="card__sheen" aria-hidden="true"></div>
 
-        <!-- Угловые готическо-японские рамки -->
+        <!-- Угловые резные акценты -->
         <span class="corner corner--tl" aria-hidden="true"></span>
         <span class="corner corner--tr" aria-hidden="true"></span>
         <span class="corner corner--bl" aria-hidden="true"></span>
         <span class="corner corner--br" aria-hidden="true"></span>
 
         <header class="card__header">
-          <!-- Священная эмблема лотоса с вращающимся нимбом чакры и печатью ханко -->
+          <!-- Череп с боковыми завитками (векторная прорисовка по второму фото) -->
           <div class="emblem" aria-hidden="true">
             <svg
               class="emblem__halo"
@@ -70,88 +73,108 @@
                 cy="60"
                 r="52"
                 stroke="currentColor"
-                stroke-width="0.6"
-                stroke-dasharray="3 5"
+                stroke-width="0.75"
+                stroke-dasharray="2.5 5"
                 opacity="0.45"
               />
               <circle
                 cx="60"
                 cy="60"
-                r="44"
+                r="45"
                 stroke="currentColor"
-                stroke-width="0.5"
-                opacity="0.25"
+                stroke-width="0.55"
+                opacity="0.24"
               />
               <path
-                d="M60 4v8M60 108v8M4 60h8M108 60h8"
-                stroke="#C42B30"
+                d="M60 4v7M60 109v7M4 60h7M109 60h7"
+                stroke="currentColor"
                 stroke-width="1"
-                opacity="0.7"
-              />
-              <path
-                d="M20.4 20.4l5.6 5.6M94 94l5.6 5.6M99.6 20.4L94 26M26 94l-5.6 5.6"
-                stroke="currentColor"
-                stroke-width="0.75"
-                opacity="0.45"
-              />
-            </svg>
-            <svg
-              class="emblem__lotus"
-              viewBox="0 0 120 72"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M60 6C54 22 48 34 48 45C48 53 53 60 60 64C67 60 72 53 72 45C72 34 66 22 60 6Z"
-                stroke="currentColor"
-                stroke-width="1.2"
-              />
-              <path
-                d="M60 64C45 58 34 46 31 28C41 34 47 42 50 51"
-                stroke="currentColor"
-                stroke-width="1.15"
-              />
-              <path
-                d="M60 64C75 58 86 46 89 28C79 34 73 42 70 51"
-                stroke="currentColor"
-                stroke-width="1.15"
-              />
-              <path
-                d="M60 64C37 62 20 53 12 40C24 41 35 45 43 53"
-                stroke="currentColor"
-                stroke-width="0.95"
-                opacity="0.75"
-              />
-              <path
-                d="M60 64C83 62 100 53 108 40C96 41 85 45 77 53"
-                stroke="currentColor"
-                stroke-width="0.95"
-                opacity="0.75"
-              />
-              <circle
-                class="emblem__bindu"
-                cx="60"
-                cy="40"
-                r="2.6"
-                fill="#C42B30"
-              />
-              <path
-                d="M22 67H98"
-                stroke="currentColor"
-                stroke-width="0.75"
                 opacity="0.5"
               />
             </svg>
-            <span id="seal-kanji" class="hanko-seal" title="Печать">禅</span>
+
+            <svg
+              class="emblem__skull"
+              viewBox="0 0 120 104"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Левый и правый волнистые завитки-скобы -->
+              <path
+                d="M36 16C20 16 14 28 16 39C18 47 13 54 15 62C17 72 28 78 33 88"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M84 16C100 16 106 28 104 39C102 47 107 54 105 62C103 72 92 78 87 88"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Контур черепа с характерным трилистным верхом, скулами и челюстью -->
+              <path
+                d="M60 15C52 15 48 19 47 26C39 24 31 30 30 39C29 46 33 52 37 56C35 61 36 67 42 70L45 83C48 89 54 91 60 91C66 91 72 89 75 83L78 70C84 67 85 61 83 56C87 52 91 46 90 39C89 30 81 24 73 26C72 19 68 15 60 15Z"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Глазницы -->
+              <ellipse
+                class="skull-eye"
+                cx="47.5"
+                cy="48.5"
+                rx="7.5"
+                ry="8.8"
+                transform="rotate(-8 47.5 48.5)"
+                fill="currentColor"
+              />
+              <ellipse
+                class="skull-eye"
+                cx="72.5"
+                cy="48.5"
+                rx="7.5"
+                ry="8.8"
+                transform="rotate(8 72.5 48.5)"
+                fill="currentColor"
+              />
+
+              <!-- Носовая полость -->
+              <path d="M60 54L55.5 64.5H64.5L60 54Z" fill="currentColor" />
+
+              <!-- Рот и вертикальные зубцы -->
+              <path
+                d="M45 74.5C50 76.5 70 76.5 75 74.5"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <path
+                d="M49 71V83M54.5 72V85M60 72.5V85.5M65.5 72V85M71 71V83"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+
+              <!-- Две нижние боковые точки из оттиска -->
+              <circle cx="19" cy="87" r="2.7" fill="currentColor" />
+              <circle cx="101" cy="87" r="2.7" fill="currentColor" />
+            </svg>
           </div>
 
-          <p id="kanji-subtitle" class="card__kanji-sub">静寂 · 無常 · 墨</p>
+          <p id="card-tag" class="card__tag">EST. INK · STAMP</p>
           <h1 id="card-name" class="card__name">Natalia Calavera</h1>
           <p id="card-role" class="card__role">
-            Visual Artist · Dark Aesthetics
+            Visual Artist · Dark &amp; Folk Aesthetics
           </p>
         </header>
 
+        <!-- Разделитель в духе резных орнаментов штампа -->
         <div class="divider" aria-hidden="true">
           <span class="divider__line"></span>
           <span class="divider__sigil">
@@ -167,7 +190,7 @@
           aria-label="Ссылки на социальные сети"
         ></nav>
 
-        <!-- Лаконичный футер с единым QR-кодом, ссылкой и звуком медитации -->
+        <!-- Лаконичный футер с единым QR-кодом, ссылкой и звуком -->
         <footer class="card__footer">
           <button id="open-qr-btn" type="button" class="action-btn">
             <svg
@@ -211,7 +234,7 @@
             type="button"
             class="action-btn action-btn--zen"
             aria-pressed="false"
-            title="Включить или выключить медитативный звук гонга и ветра"
+            title="Включить или выключить медитативный звук"
           >
             <span class="sound-bars" aria-hidden="true">
               <span></span><span></span><span></span>
@@ -241,7 +264,7 @@
         >
           &times;
         </button>
-        <p class="modal__eyebrow">ЕДИНЫЙ QR-КОД · ONE GATE</p>
+        <p class="modal__eyebrow">ЕДИНЫЙ QR-КОД · STAMP GATE</p>
         <h2 id="qr-modal-title" class="modal__title">
           Отсканируйте для перехода
         </h2>
